@@ -226,6 +226,10 @@
           job_name = "aria2";
           static_configs = [{ targets = [ config.services.aria2_exporter.listenAddress ]; }];
         }
+        {
+          job_name = "samba";
+          static_configs = [{ targets = [ "localhost:9922" ]; }];
+        }
       ];
   };
   services.grafana.provision.dashboards.settings.providers = [{
@@ -508,7 +512,10 @@
   };
 
   services.samba = {
-    enable = false;
+    enable = true;
+    openFirewall = true;
+    nmbd.enable = false;
+    winbindd.enable = false;
     settings = {
       global = {
         "workgroup" = "WORKGROUP";
@@ -518,6 +525,9 @@
         "guest account" = "nobody";
         "map to guest" = "bad user";
         security = "user";
+        "smbd profiling level" = "on";
+        "logging" = "systemd@3";
+        "log level" = "3";
       };
       sean = {
         path = "/var/mnt/bakhal/samba/mount/sean";
@@ -542,6 +552,32 @@
         path = "/var/mnt/bakhal/samba/mount/juuso";
       };
     };
+  };
+  services.resolved.settings.Resolve.MulticastDNS = false;
+  services.avahi = {
+    settings.server.use-ipv6 = false;
+    allowInterfaces = [ "br0" ];
+  };
+  systemd.services.prometheus-samba-exporter = {
+    enable = true;
+
+    serviceConfig = {
+      Restart = "on-failure";
+      RestartSec = "5s";
+      Type = "simple";
+    };
+
+    unitConfig.ConditionPathExists = "/var/cache/samba/smbprofile.tdb";
+
+    script = ''${pkgs.samba}/bin/smb_prometheus_endpoint \
+      -a localhost \
+      -p 9922 \
+      /var/cache/samba/smbprofile.tdb
+    '';
+
+    after = [ "samba.target" ];
+    bindsTo = [ "samba.target" ];
+    wantedBy = [ "samba.target" ];
   };
 
   sops = with config.users.users; {

@@ -78,6 +78,7 @@
               ndi
               passage
               python313
+              samba
               trezor-agent
               trezorctl
               ;
@@ -198,6 +199,12 @@
                 inherit (nixpkgs-patched.python313Packages) trezor-agent;
               };
             };
+            "samba" = (pkgs.samba.override {
+              enableMDNS = true;
+            }).overrideAttrs (prev: {
+              buildInputs = prev.buildInputs ++ [ pkgs.libevent ];
+              wafConfigureFlags = prev.wafConfigureFlags ++ [ "--with-prometheus-exporter" ];
+            });
 
             "muro" = flake.nixosConfigurations.muro.config.system.build.kexecTree;
             "starlabs" = flake.nixosConfigurations.starlabs.config.system.build.kexecTree;
