@@ -43,6 +43,7 @@
 
   systemd.network = {
     enable = true;
+    wait-online.anyInterface = true;
     netdevs = {
       "20-br0".netdevConfig = {
         Kind = "bridge";
@@ -56,7 +57,6 @@
         address = [ "192.168.25.10/24" ]; # static IP
       };
       "10-wan" = {
-        linkConfig.RequiredForOnline = "routable";
         matchConfig.Name = "enp5s0";
         networkConfig = {
           DHCP = "yes";
