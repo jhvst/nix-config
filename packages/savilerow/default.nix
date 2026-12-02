@@ -4,7 +4,7 @@ with pkgs; stdenv.mkDerivation {
   pname = "savilerow";
   version = "1.9.1";
   src =
-    if stdenv.isDarwin
+    if stdenv.hostPlatform.isDarwin
     then
       fetchTarball
         {

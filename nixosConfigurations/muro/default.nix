@@ -556,7 +556,7 @@
   services.resolved.settings.Resolve.MulticastDNS = false;
   services.avahi = {
     settings.server.use-ipv6 = false;
-    allowInterfaces = [ "br0" ];
+    settings.server.allow-interfaces = [ "br0" ];
   };
   systemd.services.prometheus-samba-exporter = {
     enable = true;

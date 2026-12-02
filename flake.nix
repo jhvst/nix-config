@@ -218,6 +218,7 @@
                 | ${pkgs.coreutils}/bin/tail -n1 \
                 | xargs ${pkgs.nvd}/bin/nvd diff /run/current-system
             '');
+            meta.description = "compares git version with the current system";
           };
         };
 
