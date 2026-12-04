@@ -73,21 +73,24 @@ in
     firewall = {
       allowPing = false;
       allowedTCPPorts = lib.mkForce [ ];
-      allowedUDPPorts = lib.mkForce [ ];
+      allowedUDPPorts = lib.mkForce [ 51820 ];
       filterForward = true;
-      interfaces = lib.genAttrs bridgeNames (_: {
-        allowedTCPPorts = [
-          22 # SSH
-          53 # DNS
-          config.services.nixie.fileServer.port
-        ];
-        allowedUDPPorts = [
-          53 # DNS
-          67 # DHCP
-          69 # TFTP
-          547 # DHCPv6
-        ];
-      });
+      interfaces = lib.genAttrs bridgeNames
+        (_: {
+          allowedTCPPorts = [
+            22 # SSH
+            53 # DNS
+            config.services.nixie.fileServer.port
+          ];
+          allowedUDPPorts = [
+            53 # DNS
+            67 # DHCP
+            69 # TFTP
+            547 # DHCPv6
+          ];
+        }) // {
+        wg0.allowedTCPPorts = [ 445 ]; # SMB proxy
+      };
     };
     hostName = "juustonaksu";
     nat = {
@@ -101,7 +104,7 @@ in
           destination = "192.168.25.10:32400";
         }
       ];
-      internalInterfaces = bridgeNames;
+      internalInterfaces = bridgeNames ++ [ "wg0" ];
     };
     nftables = {
       enable = true;
@@ -123,6 +126,17 @@ in
       };
     };
     stevenblack.enable = true;
+    wireguard.interfaces.wg0 = {
+      ips = [ "10.100.0.1/24" ];
+      listenPort = 51820;
+      privateKeyFile = "/etc/wireguard/server.key";
+      peers = [
+        {
+          publicKey = "Sn0yK3Ythxgxez6bEm+/sZt45iBOrhbU1jHQlL/9/1Y=";
+          allowedIPs = [ "10.100.0.2/32" ];
+        }
+      ];
+    };
   };
   security.sudo = {
     enable = true;
@@ -147,6 +161,14 @@ in
         }
       '';
     };
+    ddns-updater = {
+      enable = true;
+      environment = {
+        SERVER_ENABLED = "no";
+        CONFIG_FILEPATH = "/etc/wireguard/ddns.json";
+        PERIOD = "1h";
+      };
+    };
     fwupd.enable = true;
     getty.autologinUser = "juuso";
     grafana = {
@@ -160,6 +182,13 @@ in
         ];
       }];
     };
+    nginx.streamConfig = ''
+      server {
+        listen 10.100.0.1:445;
+        proxy_pass 192.168.25.10:445;
+        proxy_timeout 1h;
+      }
+    '';
     nixie = {
       enable = true;
       fileServer.port = 41071;
@@ -336,6 +365,14 @@ in
         what = "/dev/nvme0n1p3";
         where = "/var/lib/nixie";
         options = "subvol=@ipxe-store";
+        type = "btrfs";
+        wantedBy = [ "multi-user.target" ];
+      }
+      {
+        enable = true;
+        what = "/dev/nvme0n1p3";
+        where = "/etc/wireguard";
+        options = "subvol=@wireguard";
         type = "btrfs";
         wantedBy = [ "multi-user.target" ];
       }
