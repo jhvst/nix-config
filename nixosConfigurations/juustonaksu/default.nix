@@ -10,6 +10,13 @@ let
 in
 {
 
+  age = {
+    identityPaths = [ "/etc/ssh/ssh_host_ed25519_key" ];
+    rekey = {
+      agePlugins = [ pkgs.age-plugin-fido2-hmac ];
+      hostPubkey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGAJTHrZfqwbAS7JbEi24knez9gfvqvsblbyWWLk8b4K root@juustonaksu";
+    };
+  };
   boot = {
     kernelPackages = pkgs.linuxPackagesFor pkgs.linux_latest;
     kernelParams = [ "boot.shell_on_fail" ];
@@ -137,6 +144,9 @@ in
         }
       ];
     };
+  };
+  programs = {
+    vim.enable = true;
   };
   security.sudo = {
     enable = true;

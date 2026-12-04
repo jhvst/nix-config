@@ -235,11 +235,28 @@
             modules = [
               ./nix-settings.nix
               ./nixosConfigurations/juustonaksu
-              inputs.home-manager.nixosModules.home-manager
+              inputs.agenix-rekey.nixosModules.default
+              inputs.agenix.nixosModules.default
               inputs.homestakeros-base.nixosModules.kexecTree
               inputs.homestaking-infra.nixosModules.monitoring
               inputs.nixie.nixosModules.nixie
               inputs.nixie.nixosModules.refindGenerate
+              {
+                age.rekey = {
+                  localStorageDir = ./nixosConfigurations/juustonaksu/secrets/agenix-rekey;
+                  masterIdentities = [
+                    {
+                      identity = ./nixosModules/agenix-rekey/masterIdentities/juuso.hmac;
+                      pubkey = "age12lz3jyd2weej5c4mgmwlwsl0zmk2tdgvtflctgryx6gjcaf3yfsqgt7rnz";
+                    }
+                    {
+                      identity = ./nixosModules/agenix-rekey/masterIdentities/juuso-yubikey-beta.hmac;
+                      pubkey = "age1des79v6xqh3ylway0lwlggf0ldckcej0w3a4njytvq6us2yp3erszz39uk";
+                    }
+                  ];
+                  storageMode = "local";
+                };
+              }
             ];
           };
 
