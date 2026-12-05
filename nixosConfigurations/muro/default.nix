@@ -390,6 +390,15 @@
 
       wantedBy = [ "multi-user.target" ];
     }
+    {
+      enable = true;
+      what = "/dev/disk/by-label/bakhal";
+      where = "/home/sean/samba";
+      options = "noatime,compress=zstd,subvol=samba/shares/@sean";
+      type = "btrfs";
+
+      wantedBy = [ "multi-user.target" ];
+    }
   ];
 
   home-manager.users.juuso = {
@@ -520,24 +529,27 @@
       };
       sean = {
         "browseable" = "yes";
+        "create mask" = "0600";
+        "directory mask" = "0700";
         "force group" = "sean";
         "force user" = "sean";
-        "valid users" = "sean";
-        "path" = "/var/mnt/bakhal/samba/mount/sean";
-        "read only" = "no";
         "guest ok" = "no";
+        "path" = "/home/sean/samba";
+        "read only" = "no";
+        "valid users" = "sean";
+        "vfs objects" = "btrfs io_uring";
       };
       juuso = {
         "browseable" = "yes";
-        "force group" = "juuso";
-        "force user" = "juuso";
-        "valid users" = "juuso";
-        "path" = "/home/juuso/samba";
-        "read only" = "no";
-        "guest ok" = "no";
-        "vfs objects" = "fruit streams_xattr btrfs io_uring";
         "create mask" = "0600";
         "directory mask" = "0700";
+        "force group" = "juuso";
+        "force user" = "juuso";
+        "guest ok" = "no";
+        "path" = "/home/juuso/samba";
+        "read only" = "no";
+        "valid users" = "juuso";
+        "vfs objects" = "fruit streams_xattr btrfs io_uring";
       };
     };
   };
