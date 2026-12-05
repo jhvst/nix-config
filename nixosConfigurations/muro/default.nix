@@ -381,6 +381,15 @@
 
       wantedBy = [ "multi-user.target" ];
     }
+    {
+      enable = true;
+      what = "/dev/disk/by-label/bakhal";
+      where = "/home/juuso/samba";
+      options = "noatime,compress=zstd,subvol=samba/shares/@juuso";
+      type = "btrfs";
+
+      wantedBy = [ "multi-user.target" ];
+    }
   ];
 
   home-manager.users.juuso = {
@@ -497,38 +506,38 @@
     winbindd.enable = false;
     settings = {
       global = {
-        "workgroup" = "WORKGROUP";
-        "server string" = "muro";
-        "netbios name" = "muro";
-        "hosts allow" = "0.0.0.0/0";
         "guest account" = "nobody";
+        "hosts allow" = "0.0.0.0/0";
         "map to guest" = "bad user";
-        security = "user";
+        "netbios name" = "muro";
+        "security" = "user";
+        "server string" = "muro";
         "smbd profiling level" = "on";
+        "workgroup" = "WORKGROUP";
+        "access based share enum" = "yes";
         "logging" = "systemd@3";
         "log level" = "3";
       };
       sean = {
-        path = "/var/mnt/bakhal/samba/mount/sean";
-        browseable = "yes";
-        "force user" = "sean";
+        "browseable" = "yes";
         "force group" = "sean";
+        "force user" = "sean";
+        "valid users" = "sean";
+        "path" = "/var/mnt/bakhal/samba/mount/sean";
         "read only" = "no";
+        "guest ok" = "no";
       };
       juuso = {
+        "browseable" = "yes";
         "force group" = "juuso";
         "force user" = "juuso";
-        "fruit:delete_empty_adfiles" = "yes";
-        "fruit:metadata" = "stream";
-        "fruit:model" = "MacSamba";
-        "fruit:nfs_aces" = "no";
-        "fruit:posix_rename" = "yes";
-        "fruit:veto_appledouble" = "no";
-        "fruit:wipe_intentionally_left_blank_rfork" = "yes";
+        "valid users" = "juuso";
+        "path" = "/home/juuso/samba";
         "read only" = "no";
-        "vfs objects" = "fruit streams_xattr";
-        browseable = "yes";
-        path = "/var/mnt/bakhal/samba/mount/juuso";
+        "guest ok" = "no";
+        "vfs objects" = "fruit streams_xattr btrfs io_uring";
+        "create mask" = "0600";
+        "directory mask" = "0700";
       };
     };
   };
