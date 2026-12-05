@@ -140,13 +140,11 @@
         ];
         shell = pkgs.fish;
         linger = true;
-        hashedPasswordFile = config.sops.secrets."users/juuso".path;
       };
       sean = {
         isNormalUser = true;
         group = "sean";
         uid = 2000;
-        hashedPasswordFile = config.sops.secrets."users/sean".path;
       };
       garage = {
         isSystemUser = true;
@@ -568,8 +566,6 @@
       inherit (aria2) group;
     };
     secrets."ipfs/PrivKey" = { };
-    secrets."users/juuso" = { };
-    secrets."users/sean" = { };
     secrets."frigate/piha" = { };
     secrets."wireguard/ponkila" = { };
     secrets."mbsync/ponkila" = {
