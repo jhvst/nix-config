@@ -399,6 +399,34 @@
 
       wantedBy = [ "multi-user.target" ];
     }
+    {
+      enable = true;
+      what = "/dev/disk/by-label/bakhal";
+      where = "/var/mnt/snapshots/bakhal";
+      options = "noatime,compress=zstd,subvol=@snapshots";
+      type = "btrfs";
+
+      wantedBy = [ "multi-user.target" ];
+    }
+    {
+      enable = true;
+      what = "/dev/disk/by-label/nvme";
+      where = "/var/mnt/snapshots/nvme";
+      options = "noatime,compress=zstd,subvol=@snapshots";
+      type = "btrfs";
+
+      wantedBy = [ "multi-user.target" ];
+    }
+    {
+      enable = true;
+
+      what = "/dev/disk/by-id/ata-Samsung_SSD_870_QVO_8TB_S5SSNF0R201250K";
+      where = "/var/mnt/snapshots/ssd";
+      type = "btrfs";
+      options = "noatime,compress=zstd,subvol=@snapshots";
+
+      wantedBy = [ "multi-user.target" ];
+    }
   ];
 
   home-manager.users.juuso = {
@@ -422,6 +450,53 @@
     dataDir = "/var/mnt/bakhal/Plex/.config/Library/Application Support";
     openFirewall = true;
   };
+
+  services.btrbk.instances = {
+    Maildir = {
+      onCalendar = "daily";
+      settings = {
+        snapshot_preserve_min = "2d";
+        snapshot_preserve = "14d";
+        target_preserve_min = "no";
+        target_preserve = "14d";
+
+        snapshot_dir = "/var/mnt/snapshots/nvme";
+        subvolume."/home/juuso/Maildir".target = "/var/mnt/snapshots/bakhal";
+      };
+    };
+    samba = {
+      onCalendar = "daily";
+      settings = {
+        snapshot_preserve_min = "2d";
+        snapshot_preserve = "14d";
+        target_preserve_min = "no";
+        target_preserve = "14d";
+
+        snapshot_dir = "/var/mnt/snapshots/bakhal";
+        subvolume = {
+          "/home/juuso/samba" = {
+            snapshot_name = "juuso-samba";
+            target = "/var/mnt/snapshots/ssd";
+          };
+          "/home/sean/samba" = {
+            snapshot_name = "sean-samba";
+            target = "/var/mnt/snapshots/ssd";
+          };
+        };
+      };
+    };
+  };
+  systemd.services."btrbk-samba".unitConfig.RequiresMountsFor = [
+    "/home/juuso/samba"
+    "/home/sean/samba"
+    "/var/mnt/snapshots/bakhal"
+    "/var/mnt/snapshots/ssd"
+  ];
+  systemd.services."btrbk-Maildir".unitConfig.RequiresMountsFor = [
+    "/home/juuso/Maildir"
+    "/var/mnt/snapshots/bakhal"
+    "/var/mnt/snapshots/nvme"
+  ];
 
   services.aria2 = {
     enable = true;
