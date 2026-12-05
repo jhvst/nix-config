@@ -17,11 +17,9 @@
 
       extra-substituters = [
         "http://nix-cache.web.muro.ponkila.nix:3902"
-        "https://devenv.cachix.org"
         "https://nix-community.cachix.org"
       ];
       extra-trusted-public-keys = [
-        "devenv.cachix.org-1:w1cLUi8dv3hnoSPGAuibQv+f9TZLr6cv/Hm9XgU50cw="
         "nix-cache.web.muro.ponkila.nix-1:9/UckCrpT03YaR3zZkHyeiYV68RHxQInjAKi7RiobjQ="
         "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs="
       ];
