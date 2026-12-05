@@ -129,7 +129,6 @@
         uid = 1000;
         group = "juuso";
         extraGroups = [
-          "acme"
           "aria2"
           "input"
           "ipfs"
@@ -167,14 +166,6 @@
   environment.shells = [ pkgs.fish ];
 
   security = {
-    acme = {
-      acceptTerms = true;
-      defaults.email = "juuso@ponkila.com";
-      certs."matrix.ponkila.com" = {
-        dnsProvider = "cloudflare";
-        environmentFile = config.sops.secrets."domain/cloudflare".path;
-      };
-    };
     sudo = {
       enable = true;
       wheelNeedsPassword = lib.mkForce false;
@@ -300,16 +291,6 @@
       where = "/var/lib/ipfs";
       type = "btrfs";
       options = "noatime,subvolid=267";
-
-      wantedBy = [ "multi-user.target" ];
-    }
-    {
-      enable = true;
-
-      what = "/dev/disk/by-label/bakhal";
-      where = "/var/lib/acme";
-      type = "btrfs";
-      options = "noatime,subvolid=283";
 
       wantedBy = [ "multi-user.target" ];
     }
@@ -586,7 +567,6 @@
       owner = aria2.name;
       inherit (aria2) group;
     };
-    secrets."domain/cloudflare" = { };
     secrets."ipfs/PrivKey" = { };
     secrets."users/juuso" = { };
     secrets."users/sean" = { };
