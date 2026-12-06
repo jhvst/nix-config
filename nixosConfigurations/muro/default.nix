@@ -427,6 +427,15 @@
 
       wantedBy = [ "multi-user.target" ];
     }
+    {
+      enable = true;
+      what = "/dev/disk/by-label/nvme";
+      where = "/var/lib/photoprism";
+      options = "noatime,compress=zstd,subvol=@photoprism";
+      type = "btrfs";
+
+      wantedBy = [ "multi-user.target" ];
+    }
   ];
 
   home-manager.users.juuso = {
@@ -840,4 +849,29 @@
   services.uxplay.enable = true;
 
   system.stateVersion = "26.05";
+  containers = {
+    photoprism-sean = {
+      autoStart = true;
+      bindMounts = {
+        "/photos" = { hostPath = "/home/sean/samba/Pictures"; isReadOnly = true; };
+        "/var/lib/photoprism" = { hostPath = "/var/lib/photoprism/sean"; isReadOnly = false; };
+      };
+      config = import ../../nixosContainers/photoprism.nix {
+        hostConfig = config;
+        name = "sean";
+        port = 2342;
+      };
+      forwardPorts = [
+        {
+          containerPort = 2342;
+          hostPort = 2342;
+          protocol = "tcp";
+        }
+      ];
+      hostAddress = "10.233.2.1";
+      localAddress = "10.233.2.2";
+      privateNetwork = true;
+    };
+  };
+
 }
