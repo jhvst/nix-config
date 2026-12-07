@@ -11,7 +11,6 @@
     options = [ "subvolid=280" ];
     neededForBoot = true;
   };
-  nix.settings.secret-key-files = [ "/var/mnt/bakhal/garage/cache-priv-key" ];
 
   homeModule = {
     email = true;
@@ -82,20 +81,6 @@
     wg-quick.interfaces.ponkila.configFile = config.sops.secrets."wireguard/ponkila".path;
   };
   time.timeZone = "Europe/Helsinki";
-  services.coredns = {
-    enable = false;
-    config = ''
-      .:1053 {
-        forward . 1.1.1.1 {
-          health_check 5s
-        }
-        hosts {
-          127.0.0.1 muro.ponkila.nix nix-cache.s3.muro.ponkila.nix nix-cache.web.muro.ponkila.nix
-        }
-        cache 30
-      }
-    '';
-  };
 
   boot = {
     initrd.kernelModules = [ "amdgpu" ];
@@ -146,10 +131,6 @@
         group = "sean";
         uid = 2000;
       };
-      garage = {
-        isSystemUser = true;
-        group = "garage";
-      };
     };
     groups = {
       juuso = {
@@ -158,7 +139,6 @@
       sean = {
         gid = 2000;
       };
-      garage = { };
     };
   };
   environment.shells = [ pkgs.fish ];
@@ -240,10 +220,6 @@
       KbdInteractiveAuthentication = false;
     };
   };
-
-  environment.systemPackages = with pkgs; [
-    garage_2
-  ];
 
   hardware.xpadneo.enable = true;
   services.getty.autologinUser = "juuso";
@@ -329,16 +305,6 @@
       where = "/home/juuso/scratchpad";
       type = "btrfs";
       options = "noatime,compress=zstd,subvol=scratchpad";
-
-      wantedBy = [ "multi-user.target" ];
-    }
-    {
-      enable = true;
-
-      what = "/dev/disk/by-label/bakhal";
-      where = "/var/lib/garage";
-      type = "btrfs";
-      options = "subvol=garage";
 
       wantedBy = [ "multi-user.target" ];
     }
@@ -712,12 +678,6 @@
       "hostapd/ath1" = {
         rekeyFile = ./secrets/agenix/hostpad/ath1.age;
       };
-      "garage/environment" = {
-        rekeyFile = ./secrets/agenix/garage/environment.age;
-        owner = "garage";
-        group = "garage";
-        mode = "0440";
-      };
       "mbsync/kapsi" = {
         rekeyFile = ./secrets/agenix/mbsync/kapsi.age;
         owner = "juuso";
@@ -774,76 +734,6 @@
         }];
       };
     };
-  };
-
-  services.garage = {
-    enable = true;
-    environmentFile = config.age.secrets."garage/environment".path;
-    package = pkgs.garage_2;
-    settings = {
-      data_dir = "/var/lib/garage/data";
-      db_engine = "sqlite";
-      metadata_dir = "/var/lib/garage/metadata";
-      replication_factor = 1;
-      rpc_bind_addr = "[::]:3901";
-      rpc_public_addr = "127.0.0.1:3901";
-      admin = {
-        api_bind_addr = "[::]:3903";
-      };
-      k2v_api = {
-        api_bind_addr = "[::]:3904";
-      };
-      s3_api = {
-        s3_region = "garage";
-        api_bind_addr = "[::]:3900";
-        root_domain = ".s3.muro.ponkila.nix";
-      };
-      s3_web = {
-        bind_addr = "[::]:3902";
-        root_domain = ".web.muro.ponkila.nix";
-        index = "index.html";
-      };
-    };
-  };
-  systemd.services.garage.serviceConfig = {
-    DynamicUser = false;
-    Group = "garage";
-    User = "garage";
-  };
-
-  services.caddy = {
-    enable = true;
-    extraConfig = ''
-      s3.muro.ponkila.nix, *.s3.muro.ponkila.nix {
-        tls internal
-        reverse_proxy localhost:3900 192.168.1.10:3900 {
-          health_uri       /health
-          health_port      3903
-          #health_interval 15s
-          #health_timeout  5s
-        }
-      }
-
-      *.web.muro.ponkila.nix {
-        tls internal
-        reverse_proxy localhost:3902 192.168.1.10:3902 {
-          health_uri       /health
-          health_port      3903
-          #health_interval 15s
-          #health_timeout  5s
-        }
-      }
-
-      admin.muro.ponkila.nix {
-        tls internal
-        reverse_proxy localhost:3903 {
-          health_uri       /health
-          health_port      3903
-          #health_interval 15s
-          #health_timeout  5s
-        }
-      }
-    '';
   };
 
   services.uxplay.enable = true;
