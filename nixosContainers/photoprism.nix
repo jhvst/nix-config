@@ -1,31 +1,26 @@
-{ name, hostConfig, port }:
-
-{ lib, ... }:
+{ inputs, outputs, lib, ... }:
 {
-  system.stateVersion = hostConfig.system.stateVersion;
-
-  users.users.${name} = {
-    isSystemUser = true;
-    uid = hostConfig.users.users.${name}.uid;
-    group = "users";
-  };
-
-  services.photoprism = {
-    address = "0.0.0.0";
-    enable = true;
-    group = "users";
-    inherit port;
-    originalsPath = "/photos";
-    settings = {
-      PHOTOPRISM_ADMIN_USER = name;
+  containers.photoprism-sean = {
+    autoStart = true;
+    bindMounts = {
+      "/photos" = { hostPath = "/home/sean/samba/Pictures"; isReadOnly = true; };
+      "/var/lib/photoprism" = { hostPath = "/var/lib/photoprism/sean"; isReadOnly = false; };
     };
-    user = name;
+    specialArgs = { inherit inputs outputs; };
+    config = { ... }: {
+      boot.isContainer = true;
+      networking.useHostResolvConf = lib.mkForce false;
+      imports = outputs.nixosConfigurations.photoprism-sean._module.args.modules;
+    };
+    forwardPorts = [
+      {
+        containerPort = 2342;
+        hostPort = 2342;
+        protocol = "tcp";
+      }
+    ];
+    hostAddress = "10.233.2.1";
+    localAddress = "10.233.2.2";
+    privateNetwork = true;
   };
-
-  systemd.services.photoprism.serviceConfig = {
-    DynamicUser = lib.mkForce false;
-    ReadWritePaths = lib.mkForce [ "/var/lib/photoprism" ];
-  };
-
-  networking.firewall.allowedTCPPorts = [ port ];
 }

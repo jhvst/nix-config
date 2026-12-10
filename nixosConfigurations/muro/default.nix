@@ -460,6 +460,18 @@
         };
       };
     };
+    photoprism = {
+      onCalendar = "daily";
+      settings = {
+        snapshot_preserve_min = "2d";
+        snapshot_preserve = "14d";
+        target_preserve_min = "no";
+        target_preserve = "14d";
+
+        snapshot_dir = "/var/mnt/snapshots/nvme";
+        subvolume."/var/lib/photoprism".target = "/var/mnt/snapshots/bakhal";
+      };
+    };
   };
   systemd.services."btrbk-samba".unitConfig.RequiresMountsFor = [
     "/home/juuso/samba"
@@ -518,11 +530,6 @@
       };
       cameras = { };
     };
-  };
-
-  services.photoprism = {
-    enable = false;
-    originalsPath = "/var/mnt/bakhal/Photos";
   };
 
   systemd.user.services.yarr = {
@@ -737,31 +744,8 @@
   };
 
   services.uxplay.enable = true;
+  boot.enableContainers = true;
 
   system.stateVersion = "26.05";
-  containers = {
-    photoprism-sean = {
-      autoStart = true;
-      bindMounts = {
-        "/photos" = { hostPath = "/home/sean/samba/Pictures"; isReadOnly = true; };
-        "/var/lib/photoprism" = { hostPath = "/var/lib/photoprism/sean"; isReadOnly = false; };
-      };
-      config = import ../../nixosContainers/photoprism.nix {
-        hostConfig = config;
-        name = "sean";
-        port = 2342;
-      };
-      forwardPorts = [
-        {
-          containerPort = 2342;
-          hostPort = 2342;
-          protocol = "tcp";
-        }
-      ];
-      hostAddress = "10.233.2.1";
-      localAddress = "10.233.2.2";
-      privateNetwork = true;
-    };
-  };
 
 }

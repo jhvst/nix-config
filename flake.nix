@@ -276,6 +276,10 @@
                       imports = [ ./runtimeModules/research.nix ];
                       skipValidation = true;
                     }
+                    {
+                      name = "photoprism-sean";
+                      imports = [ ./nixosContainers/photoprism.nix ];
+                    }
                   ];
                 };
               }
@@ -327,12 +331,30 @@
             ];
           };
 
+          photoprism-sean = {
+            system = "x86_64-linux";
+            specialArgs = { inherit inputs outputs; };
+            modules = [
+              ./nix-settings.nix
+              ./nixosConfigurations/photoprism
+              ./nixosModules/multi-service
+              {
+                boot.isContainer = true;
+                multi-service = {
+                  user = "sean";
+                  port = 2342;
+                };
+              }
+            ];
+          };
+
         in
         {
 
           nixosConfigurations = {
             "muro" = inputs.nixpkgs.lib.nixosSystem muro;
             "starlabs" = inputs.nixpkgs.lib.nixosSystem starlabs;
+            "photoprism-sean" = inputs.nixpkgs.lib.nixosSystem photoprism-sean;
           };
 
           nixosModules = {
