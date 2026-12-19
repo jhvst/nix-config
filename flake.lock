@@ -937,11 +937,11 @@
       },
       "locked": {
         "dir": "nixosModules/base",
-        "lastModified": 1780098144,
-        "narHash": "sha256-7cCo2UkDZ+yy9sPcYo+bjrBkW6Pcdt5runIa1bP+YfY=",
+        "lastModified": 1797711281,
+        "narHash": "sha256-SZW8MIJLmaJN773NcKndU0qD0Kg8rC6GxMfsQqnJ86I=",
         "owner": "ponkila",
         "repo": "homestakeros",
-        "rev": "a8239e0eed87e345f8de6edb36eac1755315f527",
+        "rev": "bc1b9396cf715984365993994c508f3bd5238845",
         "type": "github"
       },
       "original": {
@@ -1239,11 +1239,11 @@
     },
     "nixpkgs_6": {
       "locked": {
-        "lastModified": 1796541329,
-        "narHash": "sha256-MUOpxIfAgUwK21CCfOOVW5fUuVQZp0NF0aIqd5iCPYA=",
+        "lastModified": 1797460341,
+        "narHash": "sha256-NxW4dvb9hbBje56jymYsBWiG0ychvcbDJknuLDnO7zE=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "f13cc2263db2091fb4650f8029eb334455cbde33",
+        "rev": "23bf3288d87fd6d46b0f2ef6e7050b770839f5d6",
         "type": "github"
       },
       "original": {
