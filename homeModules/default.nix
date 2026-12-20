@@ -320,6 +320,15 @@ in
               "node_modules"
               "result"
             ];
+            signing = {
+              format = "ssh";
+              key = "/home/juuso/.ssh/id_ed25519_sk_rk";
+              signByDefault = true;
+            };
+            settings = {
+              user.email = "juuso@ponkila.com";
+              user.name = "Juuso Haavisto";
+            };
           };
           gpg = {
             enable = true;
