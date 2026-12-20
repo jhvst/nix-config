@@ -11,6 +11,7 @@
     aria2_exporter.url = "github:timhae/aria2_exporter?ref=pull/137/head";
     flake-parts.inputs.nixpkgs-lib.follows = "nixpkgs";
     flake-parts.url = "github:hercules-ci/flake-parts";
+    gadget.url = "path:./flakeModules/gadget";
     git-hooks-nix.url = "github:cachix/git-hooks.nix";
     home-manager.inputs.nixpkgs.follows = "nixpkgs";
     home-manager.url = "github:nix-community/home-manager";
@@ -34,6 +35,7 @@
 
       systems = [ "x86_64-linux" ];
       imports = [
+        inputs.gadget.flakeModules.gadget
         inputs.agenix-rekey.flakeModule
         inputs.flake-parts.flakeModules.easyOverlay
         inputs.git-hooks-nix.flakeModule
@@ -59,6 +61,11 @@
         in
 
         {
+
+          gadget.project = "nix-config";
+          gadget.agents = [
+            { program = pkgs.pi-coding-agent; }
+          ];
 
           _module.args.pkgs = import inputs.nixpkgs {
             inherit system;
@@ -157,9 +164,12 @@
                 tomb
                 xkcdpass
                 yubioath-flutter
+                config.packages.gadget
+                config.packages.gadget-bootstrap
               ];
               shellHook = ''
                 ${config.pre-commit.installationScript}
+                ${config.packages.gadget-bootstrap.shellHook}
               '';
             };
           };
@@ -302,6 +312,7 @@
               self.homeModules.default
               self.nixosModules.default
               self.nixosModules.uxplay
+              inputs.gadget.nixosModules.gadget
               {
                 age.rekey = {
                   localStorageDir = ./nixosConfigurations/starlabs/secrets/agenix-rekey;

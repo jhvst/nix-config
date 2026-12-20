@@ -406,7 +406,7 @@
       isNormalUser = true;
       uid = 1000;
       group = "juuso";
-      extraGroups = [ "wheel" "video" "input" "ipfs" ];
+      extraGroups = [ "agents" "wheel" "video" "input" "ipfs" ];
       openssh.authorizedKeys.keys = [
         "sk-ssh-ed25519@openssh.com AAAAGnNrLXNzaC1lZDI1NTE5QG9wZW5zc2guY29tAAAAILn/9IHTGC1sLxnPnLbtJpvF7HgXQ8xNkRwSLq8ay8eJAAAADHNzaDpzdGFybGFicw== ssh:starlabs"
       ];
@@ -415,6 +415,7 @@
     groups.juuso = {
       gid = 1000;
     };
+    groups.agents = { };
   };
 
   environment.systemPackages = with pkgs; [
