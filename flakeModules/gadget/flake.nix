@@ -21,6 +21,10 @@
         flakeModules.default = ./module.nix;
         nixosModules.gadget = ./nixos.nix;
         nixosModules.default = ./nixos.nix;
+        templates.gadget = {
+          path = ./templates;
+          description = "A gadget project (flake-parts consumer of gadget.flakeModules.gadget)";
+        };
       };
 
       # The gadget flake's own packages (built with its pinned nixpkgs).
