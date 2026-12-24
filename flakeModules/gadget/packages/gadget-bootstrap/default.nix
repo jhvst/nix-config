@@ -31,6 +31,16 @@ let
       ${git}/bin/git --git-dir="$1" rev-parse --is-bare-repository >/dev/null 2>&1
     }
 
+    print_push_hint() {
+      dir="$1"
+      name="$2"
+      branch="$(${git}/bin/git symbolic-ref --short HEAD 2>/dev/null || echo main)"
+      echo "gadget-bootstrap: push to inbox:"
+      echo "  git push $dir/inbox.git HEAD:refs/heads/$branch"
+      echo "gadget-bootstrap: fetch from outbox:"
+      echo "  git fetch $dir/outbox.git '+refs/heads/*:refs/remotes/$name/*'"
+    }
+
     bootstrap() {
       name="$1"
       dir="${directory}/${project}/$name"
@@ -38,6 +48,7 @@ let
       # compare-before-write: already a pair of git repositories.
       if is_git_repo "$dir/inbox.git" && is_git_repo "$dir/outbox.git"; then
         echo "gadget-bootstrap: '$name' ready ($dir)"
+        print_push_hint "$dir" "$name"
         return 0
       fi
 
@@ -66,6 +77,7 @@ let
       fi
 
       echo "gadget-bootstrap: done ($dir/{inbox,outbox}.git)"
+      print_push_hint "$dir" "$name"
     }
 
     for name in ${names}; do
