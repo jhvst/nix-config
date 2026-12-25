@@ -60,6 +60,15 @@
                     across `gadget.agents`.
                   '';
                 };
+
+                instructions = lib.mkOption {
+                  type = lib.types.lines;
+                  default = "";
+                  description = ''
+                    Extra instructions written to this agent's AGENTS.md in its
+                    state directory.
+                  '';
+                };
               };
             }
           ));
@@ -78,6 +87,7 @@
           readOnly = true;
           description = "Base directory (fixed to /var/lib/gadget).";
         };
+
       };
 
       config = {

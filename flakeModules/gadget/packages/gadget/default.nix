@@ -1,4 +1,5 @@
 { writeShellScriptBin
+, writeText
 , lib
 , systemd
 , agents
@@ -20,12 +21,27 @@
 let
   runDirectory = lib.baseNameOf directory;
 
+  agentsFile = a: writeText "AGENTS.md" ''
+    ${builtins.readFile ../../README.md}
+
+    # Workspace paths
+
+    Project: ${project}
+    Agent: ${a.name}
+    Inbox: ${directory}/${project}/${a.name}/inbox.git
+    Outbox: ${directory}/${project}/${a.name}/outbox.git
+    State: /run/${runDirectory}/${project}/${a.name}
+
+    ${a.instructions}
+  '';
+
   # One `case` arm per agent, resolving the name to its binary.
   caseArms = lib.concatMapStrings
     (a: ''
       ${lib.escapeShellArg a.name})
         agent_name=${lib.escapeShellArg a.name}
         agent_bin=${lib.escapeShellArg (lib.getExe a.program)}
+        agents_file=${lib.escapeShellArg (toString (agentsFile a))}
         ;;
     '')
     agents;
@@ -64,6 +80,7 @@ writeShellScriptBin "gadget" ''
     -p Group=agents \
     -p NoNewPrivileges=true \
     -p PrivateDevices=yes \
+    -p BindReadOnlyPaths="$agents_file:$state/AGENTS.md" \
     -p PrivateTmp=yes \
     -p ProcSubset=pid \
     -p ProtectHome=yes \
