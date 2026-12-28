@@ -24,7 +24,6 @@
         age-plugin-fido2-hmac
         binwalk
         btrfs-progs
-        cifs-utils
         cryptsetup
         file
         gnupg
