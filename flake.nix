@@ -44,6 +44,19 @@
 
       perSystem = { pkgs, config, system, inputs', ... }:
         let
+          trezorPythonOverrides = _: super: {
+            construct-classes = super.construct-classes.overridePythonAttrs (old: {
+              patches = (old.patches or [ ]) ++ [
+                ./patches/construct-classes-flit-core.patch
+              ];
+            });
+            eth-keyfile = super.eth-keyfile.overridePythonAttrs (old: {
+              patches = (old.patches or [ ]) ++ [
+                ./patches/eth-keyfile-pycryptodome.patch
+              ];
+            });
+          };
+
           nixpkgs-patched = import
             ((import inputs.nixpkgs { inherit system; }).applyPatches {
               name = "nixpkgs-pr-patches";
@@ -88,6 +101,7 @@
               samba
               trezor-agent
               trezorctl
+              uefi-firmware-parser
               ;
           };
 
@@ -195,18 +209,33 @@
                 outputHash = "sha256-GwZsygdtPotJpfHcf793BllnJWgH48teo4fFdBdurOY=";
               });
             });
-            "trezor-agent" = nixpkgs-patched.trezor-agent;
-            "trezorctl" = pkgs.python3Packages.toPythonApplication (
-              pkgs.python3Packages.trezor.overridePythonAttrs (prev: {
-                dependencies = prev.dependencies
-                  ++ prev.optional-dependencies.ble
-                  ++ prev.optional-dependencies.extra
-                  ++ prev.optional-dependencies.ethereum;
-              })
-            );
+            "trezor-agent" =
+              let
+                python = nixpkgs-patched.python3.override {
+                  packageOverrides = trezorPythonOverrides;
+                };
+              in
+              python.pkgs.toPythonApplication python.pkgs.trezor-agent;
+            "trezorctl" =
+              let
+                python = pkgs.python3.override {
+                  packageOverrides = trezorPythonOverrides;
+                };
+              in
+              python.pkgs.toPythonApplication (
+                python.pkgs.trezor.overridePythonAttrs (prev: {
+                  dependencies = prev.dependencies
+                    ++ prev.optional-dependencies.ble
+                    ++ prev.optional-dependencies.extra
+                    ++ prev.optional-dependencies.ethereum;
+                })
+              );
             "python313" = pkgs.python313.override {
               packageOverrides = _: _: {
-                inherit (nixpkgs-patched.python313Packages) trezor-agent;
+                trezor-agent =
+                  (nixpkgs-patched.python313.override {
+                    packageOverrides = trezorPythonOverrides;
+                  }).pkgs.trezor-agent;
               };
             };
             "samba" = (pkgs.samba.override {
@@ -215,6 +244,7 @@
               buildInputs = prev.buildInputs ++ [ pkgs.libevent ];
               wafConfigureFlags = prev.wafConfigureFlags ++ [ "--with-prometheus-exporter" ];
             });
+            "uefi-firmware-parser" = pkgs.python3Packages.uefi-firmware;
 
             "muro" = flake.nixosConfigurations.muro.config.system.build.kexecTree;
             "starlabs" = flake.nixosConfigurations.starlabs.config.system.build.kexecTree;
