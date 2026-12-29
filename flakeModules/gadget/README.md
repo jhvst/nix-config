@@ -1,7 +1,9 @@
 # gadget
 
 `gadget` is a flake-parts module for running coding agents in a sandboxed
-environment with separate inbox/outbox git repositories.
+environment with separate inbox/outbox git repositories. It builds sandboxed
+agents (and their bootstrap) from the agent packages listed in
+`perSystem.gadget.agents`.
 
 ## Usage
 
@@ -20,10 +22,12 @@ environment with separate inbox/outbox git repositories.
         gadget.agents = [
           {
             program = pkgs.pi-coding-agent;
+            extraPackages = [ pkgs.sox ];
             instructions = ''
               Extra project-specific instructions for the agent.
             '';
           }
+          { program = pkgs.claude-code; name = "claude-code"; extraPackages = [ pkgs.sox ]; }
         ];
 
         devShells.default = pkgs.mkShell {
@@ -39,6 +43,25 @@ environment with separate inbox/outbox git repositories.
     };
 }
 ```
+
+The module adds:
+
+- `packages.gadget` — `gadget` lists the agents, `gadget <name> [args…]`
+  launches one.
+- `packages.gadget-bootstrap` — sets up the layout for all agents.
+
+### Agents
+
+`gadget.agents` is a list of agent definitions:
+
+- `program` — agent CLI package (e.g. `pkgs.pi-coding-agent`).
+- `name` — agent name, used for the subdirectory and the `gadget <name>`
+  subcommand. Defaults to the package name and must be unique across
+  `gadget.agents`.
+- `extraPackages` — extra packages exposed on the agent's `PATH` inside the
+  sandbox, built as a closure and prepended to `/run/current-system/sw/bin`.
+- `instructions` — extra instructions written to this agent's `AGENTS.md` in
+  its state directory.
 
 ## Layout
 

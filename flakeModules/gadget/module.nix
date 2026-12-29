@@ -1,31 +1,5 @@
 { lib, flake-parts-lib, ... }:
 
-# flake-parts module: build sandboxed agents (and their bootstrap) for the
-# agent packages listed in `perSystem.gadget.agents`.
-#
-#   {
-#     inputs.nix-config.url = "…";
-#     outputs = inputs:
-#       inputs.flake-parts.lib.mkFlake { inherit inputs; } {
-#         imports = [ inputs.nix-config.flakeModules.gadget ];
-#         perSystem = { ... }: {
-#           gadget.project = "nix-config";
-#           gadget.agents = [
-#             { program = pkgs.pi-coding-agent; }                       # name -> "pi-coding-agent"
-#             { program = pkgs.claude-code; name = "claude-code"; }
-#           ];
-#         };
-#       };
-#   }
-#
-# Adds `packages."gadget"` — `gadget` lists the agents, `gadget <name> [args…]`
-# launches one — and `packages."gadget-bootstrap"`, which sets up the layout
-# for all agents.
-#
-# Layout, per `<project>` and agent `<name>`:
-#
-#   /var/lib/gadget/<project>/<name>/{inbox,outbox}.git   (persistent)
-#   /run/gadget/<project>/<name>/                               (state/HOME, tmpfs)
 {
   options.perSystem = flake-parts-lib.mkPerSystemOption (
     { config, pkgs, ... }:
@@ -35,7 +9,6 @@
       names = map (a: a.name) cfg.agents;
       duplicates = lib.unique (lib.filter (n: lib.count (m: m == n) names > 1) names);
 
-      # Eval-time uniqueness check (thrown while evaluating `config`, below).
       inherit (cfg) agents;
     in
     {
@@ -58,6 +31,14 @@
                     Agent name, used for the subdirectory and the `gadget <name>`
                     subcommand. Defaults to the package name, and must be unique
                     across `gadget.agents`.
+                  '';
+                };
+
+                extraPackages = lib.mkOption {
+                  type = lib.types.listOf lib.types.package;
+                  default = [ ];
+                  description = ''
+                    Extra packages exposed on this agent's PATH inside the sandbox.
                   '';
                 };
 

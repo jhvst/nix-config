@@ -2,6 +2,7 @@
 , writeText
 , lib
 , systemd
+, symlinkJoin
 , agents
 , project
 , directory
@@ -35,6 +36,18 @@ let
     ${a.instructions}
   '';
 
+  # Closure of the agent's extra packages, exposed via PATH.
+  extraPackagesEnv = a: symlinkJoin {
+    name = "gadget-${a.name}-extra-packages";
+    paths = a.extraPackages;
+  };
+
+  agentPath = a:
+    if a.extraPackages == [ ] then
+      "/run/current-system/sw/bin"
+    else
+      "${extraPackagesEnv a}/bin:/run/current-system/sw/bin";
+
   # One `case` arm per agent, resolving the name to its binary.
   caseArms = lib.concatMapStrings
     (a: ''
@@ -42,6 +55,7 @@ let
         agent_name=${lib.escapeShellArg a.name}
         agent_bin=${lib.escapeShellArg (lib.getExe a.program)}
         agents_file=${lib.escapeShellArg (toString (agentsFile a))}
+        agent_path=${lib.escapeShellArg (agentPath a)}
         ;;
     '')
     agents;
@@ -76,7 +90,7 @@ writeShellScriptBin "gadget" ''
     -p CapabilityBoundingSet= \
     -p DynamicUser=yes \
     -p Environment="HOME=$state" \
-    -p Environment="PATH=/run/current-system/sw/bin" \
+    -p Environment="PATH=$agent_path" \
     -p Group=agents \
     -p NoNewPrivileges=true \
     -p PrivateDevices=yes \
