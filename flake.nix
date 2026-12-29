@@ -275,6 +275,7 @@
               inputs.agenix-rekey.nixosModules.default
               inputs.agenix.nixosModules.default
               inputs.aria2_exporter.nixosModules.aria2_exporter
+              inputs.gadget.nixosModules.gadget
               inputs.home-manager.nixosModules.home-manager
               inputs.homestakeros-base.nixosModules.kexecTree
               inputs.homestaking-infra.nixosModules.monitoring

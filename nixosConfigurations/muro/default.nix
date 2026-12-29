@@ -114,6 +114,7 @@
         uid = 1000;
         group = "juuso";
         extraGroups = [
+          "agents"
           "aria2"
           "input"
           "ipfs"
@@ -133,6 +134,7 @@
       };
     };
     groups = {
+      agents = { };
       juuso = {
         gid = 1000;
       };
