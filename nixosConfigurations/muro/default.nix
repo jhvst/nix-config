@@ -67,6 +67,11 @@
           DUIDType = "link-layer";
         };
       };
+      "20-lan-ports" = {
+        matchConfig.Name = "enp10s0f*";
+        networkConfig.Bridge = "br0";
+        linkConfig.RequiredForOnline = false;
+      };
       "30-wlp6s0" = {
         matchConfig.Name = "wlp6s0";
         linkConfig.Unmanaged = "yes";
