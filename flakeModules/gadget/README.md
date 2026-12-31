@@ -60,6 +60,8 @@ The module adds:
   `gadget.agents`.
 - `extraPackages` — extra packages exposed on the agent's `PATH` inside the
   sandbox, built as a closure and prepended to `/run/current-system/sw/bin`.
+- `systemdProperties` — additional or overridden `systemd-run -p` properties
+  for the sandbox (for example `CapabilityBoundingSet` or `AmbientCapabilities`).
 - `instructions` — extra instructions written to this agent's `AGENTS.md` in
   its state directory.
 

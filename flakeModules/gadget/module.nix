@@ -9,6 +9,13 @@
       names = map (a: a.name) cfg.agents;
       duplicates = lib.unique (lib.filter (n: lib.count (m: m == n) names > 1) names);
 
+      systemdUtils = import "${pkgs.path}/nixos/lib/utils.nix" {
+        inherit lib pkgs;
+        config = { };
+      };
+      systemdOption = systemdUtils.systemdUtils.unitOptions.unitOption;
+      systemdToOption = systemdUtils.systemdUtils.lib.toOption;
+
       inherit (cfg) agents;
     in
     {
@@ -39,6 +46,14 @@
                   default = [ ];
                   description = ''
                     Extra packages exposed on this agent's PATH inside the sandbox.
+                  '';
+                };
+
+                systemdProperties = lib.mkOption {
+                  type = lib.types.attrsOf systemdOption;
+                  default = { };
+                  description = ''
+                    Additional or overridden systemd-run properties for this agent.
                   '';
                 };
 
@@ -76,7 +91,10 @@
           if duplicates != [ ] then
             throw "gadget.agents: duplicate agent name(s): ${lib.concatStringsSep ", " duplicates}. Give one of the colliding agents an explicit `name`."
           else
-            pkgs.callPackage ./packages/gadget { inherit agents; inherit (cfg) project directory; };
+            pkgs.callPackage ./packages/gadget {
+              inherit agents systemdToOption;
+              inherit (cfg) project directory;
+            };
         packages."gadget-bootstrap" = pkgs.callPackage ./packages/gadget-bootstrap { inherit agents; inherit (cfg) project directory; };
       };
     }

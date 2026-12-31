@@ -3,22 +3,13 @@
 , lib
 , systemd
 , symlinkJoin
+, systemdToOption
 , agents
 , project
 , directory
 ,
 }:
 
-# Dispatcher for sandboxed coding agents.
-#
-#   gadget                 list the agents
-#   gadget <name> [args…]  launch the agent named <name>
-#
-# All agents share the same sandbox; they differ only by their binary and the
-# per-agent paths, which mirror the directory layout:
-#
-#   <directory>/<project>/<name>/outbox.git   (only writable path)
-#   /run/<basename directory>/<project>/<name>       (state/HOME, tmpfs)
 let
   runDirectory = lib.baseNameOf directory;
 
@@ -36,7 +27,6 @@ let
     ${a.instructions}
   '';
 
-  # Closure of the agent's extra packages, exposed via PATH.
   extraPackagesEnv = a: symlinkJoin {
     name = "gadget-${a.name}-extra-packages";
     paths = a.extraPackages;
@@ -48,7 +38,50 @@ let
     else
       "${extraPackagesEnv a}/bin:/run/current-system/sw/bin";
 
-  # One `case` arm per agent, resolving the name to its binary.
+  defaultSystemdProperties = a:
+    let
+      state = "/run/${runDirectory}/${project}/${a.name}";
+    in
+    {
+      CapabilityBoundingSet = "";
+      DynamicUser = true;
+      Environment = "HOME=${state} PATH=${agentPath a}";
+      Group = "agents";
+      NoNewPrivileges = true;
+      PrivateDevices = true;
+      BindReadOnlyPaths = "${agentsFile a}:${state}/AGENTS.md";
+      PrivateTmp = true;
+      ProcSubset = "pid";
+      ProtectHome = true;
+      ProtectKernelModules = true;
+      ProtectKernelTunables = true;
+      ProtectProc = "invisible";
+      ProtectSystem = "strict";
+      ReadWritePaths = "${directory}/${project}/${a.name}/outbox.git";
+      RestrictNamespaces = true;
+      RestrictSUIDSGID = true;
+      RuntimeDirectory = "${runDirectory}/${project}/${a.name}";
+      RuntimeDirectoryPreserve = true;
+      SystemCallErrorNumber = "EPERM";
+      SystemCallFilter = "@system-service";
+      UMask = "0007";
+      WorkingDirectory = state;
+    };
+
+  systemdProperties = a: defaultSystemdProperties a // a.systemdProperties;
+
+  systemdArgs = a:
+    let
+      properties = systemdProperties a;
+      render = name: value:
+        lib.concatMapStrings
+          (v: "    -p ${lib.escapeShellArg "${name}=${systemdToOption v}"}\n")
+          (if lib.isList value then value else [ value ]);
+    in
+    lib.concatMapStrings
+      (name: render name properties.${name})
+      (lib.attrNames properties);
+
   caseArms = lib.concatMapStrings
     (a: ''
       ${lib.escapeShellArg a.name})
@@ -56,6 +89,9 @@ let
         agent_bin=${lib.escapeShellArg (lib.getExe a.program)}
         agents_file=${lib.escapeShellArg (toString (agentsFile a))}
         agent_path=${lib.escapeShellArg (agentPath a)}
+        systemd_args=(
+      ${systemdArgs a}
+        )
         ;;
     '')
     agents;
@@ -87,29 +123,6 @@ writeShellScriptBin "gadget" ''
 
   exec ${systemd}/bin/systemd-run --pty \
     --collect \
-    -p CapabilityBoundingSet= \
-    -p DynamicUser=yes \
-    -p Environment="HOME=$state" \
-    -p Environment="PATH=$agent_path" \
-    -p Group=agents \
-    -p NoNewPrivileges=true \
-    -p PrivateDevices=yes \
-    -p BindReadOnlyPaths="$agents_file:$state/AGENTS.md" \
-    -p PrivateTmp=yes \
-    -p ProcSubset=pid \
-    -p ProtectHome=yes \
-    -p ProtectKernelModules=yes \
-    -p ProtectKernelTunables=yes \
-    -p ProtectProc=invisible \
-    -p ProtectSystem=strict \
-    -p ReadWritePaths="$dir/outbox.git" \
-    -p RestrictNamespaces=yes \
-    -p RestrictSUIDSGID=yes \
-    -p RuntimeDirectory="${runDirectory}/${project}/$agent_name" \
-    -p RuntimeDirectoryPreserve=yes \
-    -p SystemCallErrorNumber=EPERM \
-    -p SystemCallFilter="@system-service" \
-    -p UMask=0007 \
-    -p WorkingDirectory="$state" \
+    "''${systemd_args[@]}" \
     "$agent_bin" "$@"
 ''
